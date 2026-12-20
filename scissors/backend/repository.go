@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	db "/db/sqlc"
+	db "scissors/backend/db/sqlc"
 )
 
 // Open/Closed Contract: Service & Handlers depend ONLY on this interface

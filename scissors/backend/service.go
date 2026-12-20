@@ -5,7 +5,10 @@ import (
 	"crypto/rand"
 	"errors"
 	"math/big"
+	"net/url"
 	"strings"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 var ErrInvalidURL = errors.New("invalid URL: must be a valid http or https URL")
@@ -16,30 +19,37 @@ type URLService struct {
 	repo URLRepository
 }
 
-func (s *URLService) Create(ctx context.Context, rawURL string) (Shortener, error) {
-	cleanURL := strings.TrimSpace(rawURL)         // cleaned the url and removed whitespaces
-	if err := validateURL(cleanURL); err != nil { // now i check if the url is valid
+func NewURLService(repo URLRepository) *URLService {
+	return &URLService{repo: repo}
+}
+
+func (s *URLService) CreateURL(ctx context.Context, rawURL string) (Shortener, error) {
+	cleanURL := strings.TrimSpace(rawURL)
+	if err := validateURL(cleanURL); err != nil {
 		return Shortener{}, err
 	}
-	// this block is for rare cases where short codes collide or exsist already
-	// so we make 5 attempts equivalent to the number of slim chances we got
+
 	for attempt := 0; attempt < 5; attempt++ {
 		shortCode, err := generateShortCode(6)
 		if err != nil {
 			return Shortener{}, err
 		}
+
 		created, err := s.repo.Create(ctx, cleanURL, shortCode)
 		if err == nil {
 			return created, nil
 		}
+
 		var mysqlErr *mysql.MySQLError
 		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
 			continue
 		}
 		return Shortener{}, err
 	}
+
 	return Shortener{}, errors.New("could not generate unique short code")
 }
+
 func generateShortCode(length int) (string, error) {
 	code := make([]byte, length)
 	max := big.NewInt(int64(len(base62Charset)))
@@ -52,4 +62,18 @@ func generateShortCode(length int) (string, error) {
 		code[i] = base62Charset[num.Int64()]
 	}
 	return string(code), nil
+}
+
+func validateURL(raw string) error {
+	if raw == "" {
+		return ErrInvalidURL
+	}
+	parsed, err := url.ParseRequestURI(raw)
+	if err != nil {
+		return ErrInvalidURL
+	}
+	if (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return ErrInvalidURL
+	}
+	return nil
 }
