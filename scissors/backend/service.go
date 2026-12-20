@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
+	"math/big"
 	"strings"
 )
 
@@ -37,4 +39,17 @@ func (s *URLService) Create(ctx context.Context, rawURL string) (Shortener, erro
 		return Shortener{}, err
 	}
 	return Shortener{}, errors.New("could not generate unique short code")
+}
+func generateShortCode(length int) (string, error) {
+	code := make([]byte, length)
+	max := big.NewInt(int64(len(base62Charset)))
+
+	for i := 0; i < length; i++ {
+		num, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return "", err
+		}
+		code[i] = base62Charset[num.Int64()]
+	}
+	return string(code), nil
 }
