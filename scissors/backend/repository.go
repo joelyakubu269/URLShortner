@@ -1,0 +1,55 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"strconv"
+	"time"
+
+	db "/db/sqlc"
+)
+
+// Open/Closed Contract: Service & Handlers depend ONLY on this interface
+type URLRepository interface {
+	Create(ctx context.Context, originalURL, shortCode string) (Shortener, error)
+}
+
+type MySQLAdapter struct {
+	q db.Querier
+}
+
+func NewMySQLAdapter(sqlDB *sql.DB) *MySQLAdapter {
+	return &MySQLAdapter{q: db.New(sqlDB)}
+}
+
+func (m *MySQLAdapter) Create(ctx context.Context, originalURL, shortCode string) (Shortener, error) {
+	now := time.Now().UTC().Truncate(time.Second)
+
+	res, err := m.q.CreateURL(ctx, db.CreateURLParams{
+		Url:       originalURL,
+		ShortCode: shortCode,
+		CreatedAt: now,
+		UpdatedAt: now,
+	})
+	if err != nil {
+		return Shortener{}, err
+	}
+
+	idInt64, err := res.LastInsertId()
+	if err != nil {
+		return Shortener{}, err
+	}
+
+	row, err := m.q.GetURLByID(ctx, idInt64)
+	if err != nil {
+		return Shortener{}, err
+	}
+
+	return Shortener{
+		ID:        strconv.FormatInt(row.ID, 10),
+		URL:       row.Url,
+		ShortCode: row.ShortCode,
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}, nil
+}
