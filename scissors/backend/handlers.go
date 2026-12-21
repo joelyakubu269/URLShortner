@@ -27,7 +27,7 @@ func (h *Handler) createHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
-func (h *Handler) deleteHander(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) deleteHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
