@@ -87,13 +87,17 @@ func (s *URLService) RetrieveURL(ctx context.Context, shortCode string) (Shorten
 	return record, nil
 }
 func (s *URLService) UpdateURL(ctx context.Context, shortCode, originalURL string) (Shortener, error) {
-	err := s.repo.UpdateURL(ctx, shortCode)
+	updated, err := s.repo.UpdateURL(ctx, shortCode, originalURL)
 	if err != nil {
 		return Shortener{}, err
 	}
-	return Shortener{
 
-		URL:       originalURL,
-		ShortCode: shortCode,
-	}, nil
+	return updated, nil
+}
+func (s *URLService) Delete(ctx context.Context, shortCode string) error {
+	err := s.repo.Delete(ctx, shortCode)
+	if err != nil {
+		return err
+	}
+	return nil
 }
