@@ -9,35 +9,63 @@ import (
 )
 
 func main() {
-	// connecting to Mysql
-	sqlDB, err := sql.Open("mysql", "username:password@tcp(localhost:3306)/url_shortener")
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer sqlDB.Close()
-	// Verify database connection
-	if err := sqlDB.Ping(); err != nil {
-		log.Fatal(err)
-	}
-	// 2. Create the MySQL adapter
-	adapter := NewMySQLAdapter(sqlDB)
+    // 1. Read database configuration
+    dbHost := os.Getenv("DB_HOST")
+    dbPort := os.Getenv("DB_PORT")
+    dbUser := os.Getenv("DB_USER")
+    dbPassword := os.Getenv("DB_PASSWORD")
+    dbName := os.Getenv("DB_NAME")
 
-	// 3. Inject adapter into service
-	service := NewURLService(adapter)
+    if dbHost == "" || dbPort == "" || dbUser == "" ||
+        dbPassword == "" || dbName == "" {
+        log.Fatal("Missing database environment variables")
+    }
 
-	// 4. Inject service into Handler
-	handler := &Handler{
-		service: service,
-	}
-	// 5. Register routes
-	mux := http.NewServeMux()
+    // 2. Connect to MySQL
+    config := mysql.Config{
+        User:      dbUser,
+        Passwd:    dbPassword,
+        Net:       "tcp",
+        Addr:      net.JoinHostPort(dbHost, dbPort),
+        DBName:    dbName,
+        ParseTime: true,
+    }
 
-	mux.HandleFunc("/shorten", handler.createHandler)
-	mux.HandleFunc("/retrieve", handler.retrieveHandler)
-	mux.HandleFunc("/update", handler.updateHandler)
-	mux.HandleFunc("/delete", handler.deleteHandler)
+    sqlDB, err := sql.Open("mysql", config.FormatDSN())
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer sqlDB.Close()
 
-	// 6. Start server
-	log.Println("Server running on :8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+    if err := sqlDB.Ping(); err != nil {
+        log.Fatal(err)
+    }
+
+    // 3. Create MySQL adapter
+    adapter := NewMySQLAdapter(sqlDB)
+
+    // 4. Inject adapter into service
+    service := NewURLService(adapter)
+
+    // 5. Inject service into Handler
+    handler := &Handler{
+        service: service,
+    }
+
+    // 6. Register routes
+    mux := http.NewServeMux()
+
+    mux.HandleFunc("/shorten", handler.createHandler)
+    mux.HandleFunc("/retrieve", handler.retrieveHandler)
+    mux.HandleFunc("/update", handler.updateHandler)
+    mux.HandleFunc("/delete", handler.deleteHandler)
+
+    // 7. Start server
+    port := os.Getenv("PORT")
+    if port == "" {
+        port = "8080"
+    }
+
+    log.Println("Server running on :" + port)
+    log.Fatal(http.ListenAndServe(":"+port, mux))
 }
