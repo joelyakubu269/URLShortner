@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/go-sql-driver/mysql"
@@ -79,8 +82,23 @@ func validateURL(raw string) error {
 	return nil
 }
 func (s *URLService) RetrieveURL(ctx context.Context, shortCode string) (Shortener, error) {
-	instance := &Shortener{}
-	return *instance, nil
+	row, err := m.q.GetURLByCode(ctx, shortCode)
 
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Shortener{}, ErrURLNotFound
+		}
+
+		return Shortener{}, fmt.Errorf("failed to retrieve URL: %w", err)
+
+	}
+
+	return Shortener{
+		ID:          strconv.FormatInt(row.ID, 10),
+		URL:         row.Url,
+		ShortCode:   row.ShortCode,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		AccessCount: row.AccessCount,
+	}, nil
 }
-func 

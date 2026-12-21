@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -51,5 +53,28 @@ func (m *MySQLAdapter) Create(ctx context.Context, originalURL, shortCode string
 		ShortCode: row.ShortCode,
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
+	}, nil
+}
+func (m *MySQLAdapter) Retrieve(
+	ctx context.Context,
+	shortCode string,
+) (Shortener, error) {
+
+	row, err := m.q.GetURLByCode(ctx, shortCode)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Shortener{}, ErrURLNotFound
+		}
+		return Shortener{}, fmt.Errorf("failed to retrieve URL: %w", err)
+	}
+
+	return Shortener{
+		ID:          strconv.FormatInt(row.ID, 10),
+		URL:         row.Url,
+		ShortCode:   row.ShortCode,
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		AccessCount: int(row.AccessCount),
 	}, nil
 }
