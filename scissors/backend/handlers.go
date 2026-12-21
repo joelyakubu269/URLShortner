@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 )
 
@@ -20,4 +21,23 @@ func (h *Handler) createHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	w.Header().Set("Content-Type", "application.json")
+	w.WriteHeader(http.StatusCreated)
+	if err := json.NewEncoder(w).Encode(Shortener); err != nil {
+		return
+	}
+}
+func (h *Handler) deleteHander(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ctx := r.Context()
+	shortcode := r.FormValue("code")
+	err := h.service.Delete(ctx, shortcode)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
