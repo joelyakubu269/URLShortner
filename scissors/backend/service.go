@@ -86,3 +86,13 @@ func (s *URLService) RetrieveURL(ctx context.Context, shortCode string) (Shorten
 
 	return record, nil
 }
+func UpdateURL(ctx context.Context, shortCode, originalURL string) (Shortener, error){
+	err:= s.repo.UpdateURL(ctx,shortCode)
+	if err!= nil{
+		return  "URL does not exist", nil
+	}
+	instance:= &URLService{
+		repo.shortCode: shortCode
+	}
+}
+
