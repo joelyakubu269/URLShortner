@@ -63,3 +63,26 @@ func (h *Handler) retrieveHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
+func (h *Handler) updateHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	ctx := r.Context()
+	shortCode := r.FormValue("code")
+	originalURL := r.FormValue("url")
+
+	updated, err := h.service.UpdateURL(ctx, shortCode, originalURL)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	if err := json.NewEncoder(w).Encode(updated); err != nil {
+		return
+	}
+}
