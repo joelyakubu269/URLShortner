@@ -12,6 +12,7 @@ import (
 )
 
 var ErrInvalidURL = errors.New("invalid URL: must be a valid http or https URL")
+var ErrURLNotFound = errors.New("URL does not exist")
 
 const base62Charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
@@ -77,3 +78,9 @@ func validateURL(raw string) error {
 	}
 	return nil
 }
+func (s *URLService) RetrieveURL(ctx context.Context, shortCode string) (Shortener, error) {
+	instance := &Shortener{}
+	return *instance, nil
+
+}
+func 
