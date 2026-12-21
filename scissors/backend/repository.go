@@ -14,6 +14,7 @@ import (
 // Open/Closed Contract: Service & Handlers depend ONLY on this interface
 type URLRepository interface {
 	Create(ctx context.Context, originalURL, shortCode string) (Shortener, error)
+	Retrieve(ctx context.Context, shortCode string) (Shortener, error)
 }
 
 type MySQLAdapter struct {
