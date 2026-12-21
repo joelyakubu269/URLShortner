@@ -15,7 +15,8 @@ import (
 type URLRepository interface {
 	Create(ctx context.Context, originalURL, shortCode string) (Shortener, error)
 	Retrieve(ctx context.Context, shortCode string) (Shortener, error)
-	UpdateURL(ctx context.Context, shortCode string) (Shortener, error)
+	UpdateURL(ctx context.Context, shortCode string, originalURL string) (Shortener, error)
+	Delete(ctx context.Context, shortCode string) error
 }
 
 type MySQLAdapter struct {
@@ -105,4 +106,14 @@ func (m *MySQLAdapter) UpdateURL(ctx context.Context, shortCode, originalURL str
 		UpdatedAt:   row.UpdatedAt,
 		AccessCount: int(row.AccessCount),
 	}, nil
+}
+func (m *MySQLAdapter) Delete(ctx context.Context, shortCode string) error {
+	rows, err := m.q.DeleteURL(ctx, shortCode)
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return errors.New("URL not found")
+	}
+	return nil
 }
