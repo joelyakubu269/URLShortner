@@ -63,6 +63,9 @@ func main() {
 	mux.HandleFunc("/update", handler.updateHandler)
 	mux.HandleFunc("/delete", handler.deleteHandler)
 
+	// Frontend
+	mux.Handle("/", http.FileServer(http.Dir("../frontend")))
+
 	// 7. Start server
 	port := os.Getenv("PORT")
 	if port == "" {
