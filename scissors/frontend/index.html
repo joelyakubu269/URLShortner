@@ -172,6 +172,7 @@
 
   <script>
     const message = document.getElementById("message");
+    function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML.replace(/"/g, "&quot;"); }
 
     function showMessage(text, type) {
       message.innerHTML = "";
@@ -237,7 +238,7 @@
 
         document.getElementById("statsResult").innerHTML = `
           <div class="alert">
-            Destination: <a href="${data.url}" target="_blank">${data.url}</a>
+            Destination: <a href="${esc(data.url)}" target="_blank">${esc(data.url)}</a>
             <div class="meta">
               <div>Access Count<strong>${data.accessCount ?? 0}</strong></div>
               <div>Created<strong>${data.createdAt}</strong></div>

@@ -87,7 +87,7 @@ func (q *Queries) GetURLByID(ctx context.Context, id int64) (Url, error) {
 
 const incrementAccessCount = `-- name: IncrementAccessCount :execrows
 UPDATE urls
-SET access_count = access_count + 1
+SET access_count = access_count + 1, updated_at = updated_at
 WHERE short_code = ?
 `
 

@@ -53,6 +53,7 @@ func main() {
 	// 5. Inject service into Handler
 	handler := &Handler{
 		service: service,
+		counter: adapter,
 	}
 
 	// 6. Register routes
@@ -62,9 +63,10 @@ func main() {
 	mux.HandleFunc("/retrieve", handler.retrieveHandler)
 	mux.HandleFunc("/update", handler.updateHandler)
 	mux.HandleFunc("/delete", handler.deleteHandler)
+	mux.HandleFunc("GET /r/{code}", handler.redirectHandler)
 
 	// Frontend
-	mux.Handle("/", http.FileServer(http.Dir("../frontend")))
+	mux.Handle("/", http.FileServer(http.Dir("frontend")))
 
 	// 7. Start server
 	port := os.Getenv("PORT")

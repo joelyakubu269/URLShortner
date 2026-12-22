@@ -94,6 +94,9 @@ func (m *MySQLAdapter) UpdateURL(ctx context.Context, shortCode, originalURL str
 	}
 
 	row, err := m.q.GetURLByCode(ctx, shortCode)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Shortener{}, ErrURLNotFound
+	}
 	if err != nil {
 		return Shortener{}, err
 	}
@@ -113,7 +116,7 @@ func (m *MySQLAdapter) Delete(ctx context.Context, shortCode string) error {
 		return err
 	}
 	if rows == 0 {
-		return errors.New("URL not found")
+		return ErrURLNotFound
 	}
 	return nil
 }

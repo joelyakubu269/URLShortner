@@ -7,6 +7,7 @@ import (
 
 type Handler struct {
 	service *URLService
+	counter *MySQLAdapter
 }
 
 func (h *Handler) createHandler(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +37,7 @@ func (h *Handler) deleteHandler(w http.ResponseWriter, r *http.Request) {
 	shortcode := r.FormValue("code")
 	err := h.service.Delete(ctx, shortcode)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -52,7 +53,7 @@ func (h *Handler) retrieveHandler(w http.ResponseWriter, r *http.Request) {
 
 	shortener, err := h.service.RetrieveURL(ctx, shortCode)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 
@@ -75,7 +76,7 @@ func (h *Handler) updateHandler(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := h.service.UpdateURL(ctx, shortCode, originalURL)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeError(w, err)
 		return
 	}
 
