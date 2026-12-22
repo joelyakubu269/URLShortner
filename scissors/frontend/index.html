@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>URL Shortener</title>
+
   <style>
     :root {
       --bg: #0f172a;
@@ -15,7 +17,12 @@
       --danger: #ef4444;
       --success: #22c55e;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
@@ -24,9 +31,15 @@
       display: flex;
       justify-content: center;
     }
-    .container { width: 100%; max-width: 680px; }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
     h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
     p.subtitle { color: var(--muted); margin: 0 0 1.5rem; }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -34,8 +47,15 @@
       padding: 1.25rem;
       margin-bottom: 1.25rem;
     }
+
     .card h2 { margin: 0 0 1rem; font-size: 1.1rem; }
-    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
     input {
       flex: 1;
       min-width: 200px;
@@ -46,6 +66,7 @@
       color: var(--text);
       font-size: 0.95rem;
     }
+
     button {
       padding: 0.65rem 1rem;
       border-radius: 8px;
@@ -55,8 +76,10 @@
       font-weight: 600;
       cursor: pointer;
     }
+
     button.secondary { background: #334155; }
     button.danger { background: var(--danger); }
+
     .alert {
       padding: 0.85rem;
       border-radius: 8px;
@@ -64,8 +87,10 @@
       background: #0f172a;
       border: 1px solid var(--border);
     }
+
     .alert.error { border-color: var(--danger); color: #fca5a5; }
     .alert.success { border-color: var(--success); color: #86efac; }
+
     .meta {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -76,74 +101,221 @@
       color: var(--muted);
       font-size: 0.85rem;
     }
-    .meta strong { display: block; color: var(--text); font-size: 1rem; }
+
+    .meta strong {
+      display: block;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
     a { color: var(--success); }
   </style>
 </head>
+
 <body>
   <div class="container">
+
     <h1>URL Shortener</h1>
-    <p class="subtitle">Server-rendered Go frontend (no JavaScript).</p>
+    <p class="subtitle">Create and manage short URLs.</p>
 
-    {{if .Error}}
-      <div class="alert error">{{.Error}}</div>
-    {{end}}
+    <div id="message"></div>
 
-    {{if .Message}}
-      <div class="alert success">{{.Message}}</div>
-    {{end}}
-
-    <!-- 1. CREATE SHORT URL -->
+    <!-- CREATE -->
     <div class="card">
       <h2>1. Shorten a Long URL</h2>
-      <form action="/ui/shorten" method="POST" class="row">
-        <input type="url" name="url" placeholder="https://example.com" required />
+
+      <form id="createForm" class="row">
+        <input
+          type="url"
+          name="url"
+          placeholder="https://example.com"
+          required
+        />
         <button type="submit">Shorten</button>
       </form>
 
-      {{if .Created}}
-        <div class="alert" style="margin-top: 1rem; margin-bottom: 0;">
-          <div>Short URL: <a href="/r/{{.Created.ShortCode}}" target="_blank">/r/{{.Created.ShortCode}}</a></div>
-          <div class="meta">
-            <div>Short Code<strong>{{.Created.ShortCode}}</strong></div>
-            <div>Created<strong>{{.Created.CreatedAt}}</strong></div>
-          </div>
-        </div>
-      {{end}}
+      <div id="createdResult"></div>
     </div>
 
-    <!-- 2. LOOKUP STATS -->
+    <!-- RETRIEVE -->
     <div class="card">
       <h2>2. Inspect Stats & Manage</h2>
-      <form action="/ui/stats" method="GET" class="row">
-        <input type="text" name="code" value="{{.QueryCode}}" placeholder="Enter short code (e.g. abc123)" required />
+
+      <form id="retrieveForm" class="row">
+        <input
+          type="text"
+          name="code"
+          id="lookupCode"
+          placeholder="Enter short code"
+          required
+        />
         <button type="submit" class="secondary">Get Stats</button>
       </form>
 
-      {{if .Stats}}
-        <div class="alert" style="margin-top: 1rem;">
-          <div>Destination: <a href="{{.Stats.URL}}" target="_blank">{{.Stats.URL}}</a></div>
-          <div class="meta">
-            <div>Access Count<strong>{{.Stats.AccessCount}}</strong></div>
-            <div>Created<strong>{{.Stats.CreatedAt}}</strong></div>
-            <div>Updated<strong>{{.Stats.UpdatedAt}}</strong></div>
-          </div>
-        </div>
+      <div id="statsResult"></div>
 
-        <!-- 3. UPDATE SHORT URL -->
-        <form action="/ui/update" method="POST" class="row" style="margin-top: 0.75rem;">
-          <input type="hidden" name="code" value="{{.Stats.ShortCode}}" />
-          <input type="url" name="url" value="{{.Stats.URL}}" required />
-          <button type="submit">Update URL</button>
-        </form>
+      <!-- UPDATE -->
+      <form id="updateForm" class="row" style="margin-top: 0.75rem; display: none;">
+        <input type="hidden" name="code" id="updateCode" />
+        <input type="url" name="url" id="updateURL" required />
+        <button type="submit">Update URL</button>
+      </form>
 
-        <!-- 4. DELETE SHORT URL -->
-        <form action="/ui/delete" method="POST" style="margin-top: 0.5rem;">
-          <input type="hidden" name="code" value="{{.Stats.ShortCode}}" />
-          <button type="submit" class="danger">Delete Short URL</button>
-        </form>
-      {{end}}
+      <!-- DELETE -->
+      <form id="deleteForm" style="margin-top: 0.5rem; display: none;">
+        <input type="hidden" name="code" id="deleteCode" />
+        <button type="submit" class="danger">Delete Short URL</button>
+      </form>
+
     </div>
   </div>
+
+  <script>
+    const message = document.getElementById("message");
+
+    function showMessage(text, type) {
+      message.innerHTML = "";
+
+      const alert = document.createElement("div");
+      alert.className = `alert ${type}`;
+      alert.textContent = text;
+
+      message.appendChild(alert);
+    }
+
+    // CREATE URL
+    document.getElementById("createForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const formData = new FormData(this);
+
+      try {
+        const response = await fetch("/shorten", {
+          method: "POST",
+          body: new URLSearchParams(formData)
+        });
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        document.getElementById("createdResult").innerHTML = `
+          <div class="alert success">
+            Short URL: <a href="/r/${encodeURIComponent(data.shortCode)}" target="_blank">
+              /r/${data.shortCode}
+            </a>
+            <div class="meta">
+              <div>Short Code<strong>${data.shortCode}</strong></div>
+              <div>Created<strong>${data.createdAt}</strong></div>
+            </div>
+          </div>
+        `;
+
+        showMessage("URL created successfully.", "success");
+
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    });
+
+    // RETRIEVE URL
+    document.getElementById("retrieveForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const code = document.getElementById("lookupCode").value;
+
+      try {
+        const response = await fetch(`/retrieve?code=${encodeURIComponent(code)}`);
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        document.getElementById("statsResult").innerHTML = `
+          <div class="alert">
+            Destination: <a href="${data.url}" target="_blank">${data.url}</a>
+            <div class="meta">
+              <div>Access Count<strong>${data.accessCount ?? 0}</strong></div>
+              <div>Created<strong>${data.createdAt}</strong></div>
+              <div>Updated<strong>${data.updatedAt}</strong></div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("updateCode").value = data.shortCode;
+        document.getElementById("deleteCode").value = data.shortCode;
+        document.getElementById("updateURL").value = data.url;
+
+        document.getElementById("updateForm").style.display = "flex";
+        document.getElementById("deleteForm").style.display = "block";
+
+        showMessage("URL retrieved successfully.", "success");
+
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    });
+
+    // UPDATE URL
+    document.getElementById("updateForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const formData = new FormData(this);
+
+      try {
+        const response = await fetch("/update", {
+          method: "POST",
+          body: new URLSearchParams(formData)
+        });
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        document.getElementById("updateURL").value = data.url;
+
+        showMessage("URL updated successfully.", "success");
+
+        // Refresh the displayed stats.
+        document.getElementById("retrieveForm").requestSubmit();
+
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    });
+
+    // DELETE URL
+    document.getElementById("deleteForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const formData = new FormData(this);
+
+      try {
+        const response = await fetch("/delete", {
+          method: "POST",
+          body: new URLSearchParams(formData)
+        });
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        document.getElementById("statsResult").innerHTML = "";
+        document.getElementById("updateForm").style.display = "none";
+        document.getElementById("deleteForm").style.display = "none";
+
+        showMessage("Short URL deleted successfully.", "success");
+
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    });
+  </script>
 </body>
 </html>
